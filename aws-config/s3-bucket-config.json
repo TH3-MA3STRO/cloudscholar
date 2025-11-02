@@ -1,0 +1,276 @@
+{
+  "BucketConfiguration": {
+    "BucketName": "cloudscholar-docs-prod",
+    "Region": "us-east-1",
+    "ACL": "private",
+    "PublicReadAccess": false,
+    "PublicWriteAccess": false,
+    "BucketPolicy": {
+      "Version": "2012-10-17",
+      "Statement": [
+        {
+          "Sid": "DenyPublicAccess",
+          "Effect": "Deny",
+          "Principal": "*",
+          "Action": "s3:*",
+          "Resource": [
+            "arn:aws:s3:::cloudscholar-docs-prod",
+            "arn:aws:s3:::cloudscholar-docs-prod/*"
+          ],
+          "Condition": {
+            "StringNotEquals": {
+              "aws:PrincipalServiceName": [
+                "ec2.amazonaws.com"
+              ]
+            }
+          }
+        },
+        {
+          "Sid": "AllowEC2InstanceAccess",
+          "Effect": "Allow",
+          "Principal": {
+            "AWS": "arn:aws:iam::ACCOUNT-ID:role/CloudScholarEC2Role"
+          },
+          "Action": [
+            "s3:GetObject",
+            "s3:PutObject",
+            "s3:DeleteObject",
+            "s3:PutObjectAcl",
+            "s3:GetObjectAcl"
+          ],
+          "Resource": "arn:aws:s3:::cloudscholar-docs-prod/*"
+        },
+        {
+          "Sid": "AllowEC2BucketAccess",
+          "Effect": "Allow",
+          "Principal": {
+            "AWS": "arn:aws:iam::ACCOUNT-ID:role/CloudScholarEC2Role"
+          },
+          "Action": [
+            "s3:ListBucket",
+            "s3:GetBucketLocation"
+          ],
+          "Resource": "arn:aws:s3:::cloudscholar-docs-prod"
+        }
+      ]
+    },
+    "VersioningConfiguration": {
+      "Status": "Enabled"
+    },
+    "ServerSideEncryptionConfiguration": {
+      "Rules": [
+        {
+          "ApplyServerSideEncryptionByDefault": {
+            "SSEAlgorithm": "AES256"
+          },
+          "BucketKeyEnabled": true
+        }
+      ]
+    },
+    "LifecycleConfiguration": {
+      "Rules": [
+        {
+          "ID": "TransitionToIA",
+          "Status": "Enabled",
+          "Filter": {
+            "Prefix": "uploads/"
+          },
+          "Transitions": [
+            {
+              "Days": 30,
+              "StorageClass": "STANDARD_IA"
+            },
+            {
+              "Days": 90,
+              "StorageClass": "GLACIER"
+            },
+            {
+              "Days": 365,
+              "StorageClass": "DEEP_ARCHIVE"
+            }
+          ]
+        },
+        {
+          "ID": "DeleteIncompleteUploads",
+          "Status": "Enabled",
+          "Filter": {},
+          "AbortIncompleteMultipartUpload": {
+            "DaysAfterInitiation": 7
+          }
+        }
+      ]
+    },
+    "CorsConfiguration": {
+      "CorsRules": [
+        {
+          "ID": "CloudScholarCORSRule",
+          "AllowedHeaders": [
+            "*"
+          ],
+          "AllowedMethods": [
+            "GET",
+            "PUT",
+            "POST",
+            "DELETE",
+            "HEAD"
+          ],
+          "AllowedOrigins": [
+            "https://your-cloudfront-domain.cloudfront.net",
+            "https://your-alb-domain.region.elb.amazonaws.com",
+            "http://localhost:5173"
+          ],
+          "ExposeHeaders": [
+            "ETag"
+          ],
+          "MaxAgeSeconds": 3000
+        }
+      ]
+    },
+    "LoggingConfiguration": {
+      "TargetBucket": "cloudscholar-access-logs",
+      "TargetPrefix": "access-logs/"
+    },
+    "Tags": [
+      {
+        "Key": "Application",
+        "Value": "CloudScholar"
+      },
+      {
+        "Key": "Environment",
+        "Value": "Production"
+      },
+      {
+        "Key": "Purpose",
+        "Value": "DocumentStorage"
+      },
+      {
+        "Key": "CostCenter",
+        "Value": "Research"
+      },
+      {
+        "Key": "Owner",
+        "Value": "CloudScholarTeam"
+      }
+    ]
+  },
+  "AdditionalBuckets": {
+    "AccessLogs": {
+      "BucketName": "cloudscholar-access-logs",
+      "Purpose": "Store S3 access logs",
+      "LifecyclePolicy": {
+        "DeleteAfterDays": 90
+      }
+    }
+  },
+  "ConsoleSteps": {
+    "CreateMainBucket": [
+      "1. Navigate to Amazon S3 console",
+      "2. Click 'Create bucket'",
+      "3. Bucket name: cloudscholar-docs-prod (must be globally unique)",
+      "4. AWS Region: us-east-1 (or your preferred region)",
+      "5. Object Ownership: ACLs disabled (recommended)",
+      "6. Block Public Access settings: Keep all 4 options checked",
+      "7. Bucket Versioning: Enable",
+      "8. Default encryption: Server-side encryption with Amazon S3 managed keys (SSE-S3)",
+      "9. Advanced settings: Leave as default",
+      "10. Click 'Create bucket'"
+    ],
+    "ConfigureLifecycle": [
+      "1. Go to your created bucket",
+      "2. Click 'Management' tab",
+      "3. Click 'Create lifecycle rule'",
+      "4. Rule name: 'DocumentTransitions'",
+      "5. Apply to all objects or specify 'uploads/' prefix",
+      "6. Lifecycle rule actions: Check all transition options",
+      "7. Transition to Standard-IA: 30 days",
+      "8. Transition to Glacier Flexible Retrieval: 90 days",
+      "9. Transition to Glacier Deep Archive: 365 days",
+      "10. Click 'Create rule'"
+    ],
+    "ConfigureCORS": [
+      "1. Go to your bucket",
+      "2. Click 'Permissions' tab",
+      "3. Scroll to 'Cross-origin resource sharing (CORS)'",
+      "4. Click 'Edit'",
+      "5. Paste the CORS configuration from above",
+      "6. Update AllowedOrigins with your actual domain",
+      "7. Click 'Save changes'"
+    ],
+    "SetupBucketPolicy": [
+      "1. Go to your bucket",
+      "2. Click 'Permissions' tab",
+      "3. Scroll to 'Bucket policy'",
+      "4. Click 'Edit'",
+      "5. Replace ACCOUNT-ID in the policy with your AWS account ID",
+      "6. Replace CloudScholarEC2Role with your actual EC2 role name",
+      "7. Paste the bucket policy",
+      "8. Click 'Save changes'"
+    ]
+  },
+  "CLICommands": {
+    "CreateBucket": [
+      "aws s3 mb s3://cloudscholar-docs-prod --region us-east-1"
+    ],
+    "EnableVersioning": [
+      "aws s3api put-bucket-versioning --bucket cloudscholar-docs-prod --versioning-configuration Status=Enabled"
+    ],
+    "SetupEncryption": [
+      "aws s3api put-bucket-encryption --bucket cloudscholar-docs-prod --server-side-encryption-configuration '{\"Rules\":[{\"ApplyServerSideEncryptionByDefault\":{\"SSEAlgorithm\":\"AES256\"},\"BucketKeyEnabled\":true}]}'"
+    ],
+    "SetBucketPolicy": [
+      "aws s3api put-bucket-policy --bucket cloudscholar-docs-prod --policy file://bucket-policy.json"
+    ],
+    "SetCORS": [
+      "aws s3api put-bucket-cors --bucket cloudscholar-docs-prod --cors-configuration file://cors-config.json"
+    ],
+    "SetLifecycle": [
+      "aws s3api put-bucket-lifecycle-configuration --bucket cloudscholar-docs-prod --lifecycle-configuration file://lifecycle-config.json"
+    ],
+    "Verify": [
+      "aws s3 ls s3://cloudscholar-docs-prod",
+      "aws s3api get-bucket-versioning --bucket cloudscholar-docs-prod",
+      "aws s3api get-bucket-encryption --bucket cloudscholar-docs-prod"
+    ]
+  },
+  "FolderStructure": {
+    "uploads/": {
+      "description": "Main folder for uploaded documents",
+      "subfolders": {
+        "{username}/": {
+          "description": "User-specific folders",
+          "example": "uploads/admin/2024-01-15/document-uuid.pdf"
+        }
+      }
+    },
+    "temp/": {
+      "description": "Temporary files (cleaned up automatically)",
+      "lifecycle": "Delete after 1 day"
+    },
+    "backups/": {
+      "description": "System backups and exports",
+      "lifecycle": "Transition to Glacier after 30 days"
+    }
+  },
+  "SecurityConsiderations": [
+    "Bucket is private by default",
+    "No public read/write access",
+    "All access controlled via IAM roles",
+    "Server-side encryption enabled",
+    "Versioning enabled for data protection",
+    "Lifecycle policies for cost optimization",
+    "Access logging enabled",
+    "CORS configured for specific origins only"
+  ],
+  "Monitoring": {
+    "CloudWatchMetrics": [
+      "BucketRequests",
+      "BucketStorageBytes",
+      "NumberOfObjects"
+    ],
+    "CloudTrailEvents": [
+      "s3:GetObject",
+      "s3:PutObject",
+      "s3:DeleteObject"
+    ]
+  }
+}

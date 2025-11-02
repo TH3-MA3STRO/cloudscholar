@@ -1,0 +1,225 @@
+{
+  "CloudScholarDocuments": {
+    "TableName": "CloudScholarDocuments",
+    "AttributeDefinitions": [
+      {
+        "AttributeName": "documentId",
+        "AttributeType": "S"
+      },
+      {
+        "AttributeName": "uploader",
+        "AttributeType": "S"
+      },
+      {
+        "AttributeName": "uploadedAt",
+        "AttributeType": "S"
+      }
+    ],
+    "KeySchema": [
+      {
+        "AttributeName": "documentId",
+        "KeyType": "HASH"
+      }
+    ],
+    "GlobalSecondaryIndexes": [
+      {
+        "IndexName": "UploaderIndex",
+        "KeySchema": [
+          {
+            "AttributeName": "uploader",
+            "KeyType": "HASH"
+          },
+          {
+            "AttributeName": "uploadedAt",
+            "KeyType": "RANGE"
+          }
+        ],
+        "Projection": {
+          "ProjectionType": "ALL"
+        },
+        "BillingMode": "PAY_PER_REQUEST"
+      }
+    ],
+    "BillingMode": "PAY_PER_REQUEST",
+    "StreamSpecification": {
+      "StreamEnabled": false
+    },
+    "SSESpecification": {
+      "Enabled": true
+    },
+    "PointInTimeRecoverySpecification": {
+      "PointInTimeRecoveryEnabled": true
+    },
+    "Tags": [
+      {
+        "Key": "Application",
+        "Value": "CloudScholar"
+      },
+      {
+        "Key": "Environment",
+        "Value": "Production"
+      },
+      {
+        "Key": "Purpose",
+        "Value": "DocumentMetadata"
+      }
+    ]
+  },
+  "CloudScholarUsers": {
+    "TableName": "CloudScholarUsers",
+    "AttributeDefinitions": [
+      {
+        "AttributeName": "username",
+        "AttributeType": "S"
+      }
+    ],
+    "KeySchema": [
+      {
+        "AttributeName": "username",
+        "KeyType": "HASH"
+      }
+    ],
+    "BillingMode": "PAY_PER_REQUEST",
+    "StreamSpecification": {
+      "StreamEnabled": false
+    },
+    "SSESpecification": {
+      "Enabled": true
+    },
+    "PointInTimeRecoverySpecification": {
+      "PointInTimeRecoveryEnabled": true
+    },
+    "Tags": [
+      {
+        "Key": "Application",
+        "Value": "CloudScholar"
+      },
+      {
+        "Key": "Environment",
+        "Value": "Production"
+      },
+      {
+        "Key": "Purpose",
+        "Value": "UserAuthentication"
+      }
+    ]
+  },
+  "SampleData": {
+    "CloudScholarUsers": [
+      {
+        "PutRequest": {
+          "Item": {
+            "username": {
+              "S": "admin"
+            },
+            "password": {
+              "S": "$2a$10$N9qo8uLOickgx2ZMRZoMye1j8t6RpfD7yI2RQHH3K5sKPFe/cRGPG"
+            },
+            "role": {
+              "S": "admin"
+            },
+            "createdAt": {
+              "S": "2024-01-01T00:00:00.000Z"
+            },
+            "active": {
+              "BOOL": true
+            }
+          }
+        }
+      },
+      {
+        "PutRequest": {
+          "Item": {
+            "username": {
+              "S": "r1"
+            },
+            "password": {
+              "S": "$2a$10$N9qo8uLOickgx2ZMRZoMye4Vj8t6RpfD7yI2RQHH3K5sKPFe/cRGPG"
+            },
+            "role": {
+              "S": "researcher"
+            },
+            "createdAt": {
+              "S": "2024-01-01T00:00:00.000Z"
+            },
+            "active": {
+              "BOOL": true
+            }
+          }
+        }
+      },
+      {
+        "PutRequest": {
+          "Item": {
+            "username": {
+              "S": "v1"
+            },
+            "password": {
+              "S": "$2a$10$N9qo8uLOickgx2ZMRZoMye8Zj8t6RpfD7yI2RQHH3K5sKPFe/cRGPG"
+            },
+            "role": {
+              "S": "viewer"
+            },
+            "createdAt": {
+              "S": "2024-01-01T00:00:00.000Z"
+            },
+            "active": {
+              "BOOL": true
+            }
+          }
+        }
+      }
+    ]
+  },
+  "CLICommands": {
+    "CreateTables": [
+      "aws dynamodb create-table --cli-input-json file://cloudscholar-documents-table.json",
+      "aws dynamodb create-table --cli-input-json file://cloudscholar-users-table.json"
+    ],
+    "PopulateUsers": [
+      "aws dynamodb batch-write-item --request-items file://cloudscholar-users-data.json"
+    ],
+    "Verify": [
+      "aws dynamodb list-tables",
+      "aws dynamodb describe-table --table-name CloudScholarDocuments",
+      "aws dynamodb describe-table --table-name CloudScholarUsers",
+      "aws dynamodb scan --table-name CloudScholarUsers --select COUNT"
+    ]
+  },
+  "ConsoleSteps": {
+    "CreateCloudScholarDocuments": [
+      "1. Navigate to DynamoDB console",
+      "2. Click 'Create table'",
+      "3. Table name: CloudScholarDocuments",
+      "4. Partition key: documentId (String)",
+      "5. Leave sort key empty",
+      "6. Use default settings (On-demand billing)",
+      "7. Click 'Create table'",
+      "8. After creation, go to 'Indexes' tab",
+      "9. Click 'Create global secondary index'",
+      "10. Index name: UploaderIndex",
+      "11. Partition key: uploader (String)",
+      "12. Sort key: uploadedAt (String)",
+      "13. Projected attributes: All attributes",
+      "14. Click 'Create index'"
+    ],
+    "CreateCloudScholarUsers": [
+      "1. Navigate to DynamoDB console",
+      "2. Click 'Create table'",
+      "3. Table name: CloudScholarUsers",
+      "4. Partition key: username (String)",
+      "5. Leave sort key empty",
+      "6. Use default settings (On-demand billing)",
+      "7. Click 'Create table'"
+    ],
+    "PopulateUsersManually": [
+      "1. Go to CloudScholarUsers table",
+      "2. Click 'Explore table items'",
+      "3. Click 'Create item'",
+      "4. Add the following items one by one:",
+      "   Item 1: username=admin, password=$2a$10$N9qo8uLOickgx2ZMRZoMye1j8t6RpfD7yI2RQHH3K5sKPFe/cRGPG, role=admin",
+      "   Item 2: username=r1, password=$2a$10$N9qo8uLOickgx2ZMRZoMye4Vj8t6RpfD7yI2RQHH3K5sKPFe/cRGPG, role=researcher",
+      "   Item 3: username=v1, password=$2a$10$N9qo8uLOickgx2ZMRZoMye8Zj8t6RpfD7yI2RQHH3K5sKPFe/cRGPG, role=viewer"
+    ]
+  }
+}
